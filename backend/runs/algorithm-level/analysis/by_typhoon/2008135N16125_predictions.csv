@@ -1,0 +1,2 @@
+﻿typhoon_id,typhoon_name,timestamp,forecast_hour,pred_LAT,true_LAT,error_LAT,abs_error_LAT,pred_LON,true_LON,error_LON,abs_error_LON,pred_WMO_WIND,true_WMO_WIND,error_WMO_WIND,abs_error_WMO_WIND,pred_WMO_PRES,true_WMO_PRES,error_WMO_PRES,abs_error_WMO_PRES
+2008135N16125,MATMO,2008-05-16 18:00:00,30,27.199286,26.9,0.2992859,0.2992859,136.59015,138.45,-1.859848,1.859848,45.519615,40.0,5.519615,5.519615,989.6482,996.0,-6.3518066,6.3518066

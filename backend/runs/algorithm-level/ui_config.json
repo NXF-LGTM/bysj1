@@ -1,0 +1,22 @@
+{
+  "features": [
+    "LAT",
+    "LON",
+    "WMO_WIND",
+    "WMO_PRES",
+    "DIST2LAND",
+    "STORM_SPEED",
+    "STORM_DIR"
+  ],
+  "labels": [
+    "LAT",
+    "LON",
+    "WMO_WIND",
+    "WMO_PRES"
+  ],
+  "model_path": "algorithm/train/models/lstm.pth",
+  "sequence_length": 5,
+  "hidden_size": 128,
+  "num_epochs": 200,
+  "learning_rate": 0.001
+}
