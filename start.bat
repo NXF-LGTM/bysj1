@@ -9,7 +9,7 @@ echo.
 
 :: 启动后端
 echo [1/2] Starting Django backend...
-cd /d "%~dp0backend\server"
+cd /d "%~dp0backend"
 start "Backend" cmd /k "echo Backend running on port 12340 && .venv\Scripts\activate && python manage.py runserver 12340"
 
 :: 等待后端启动

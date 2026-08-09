@@ -61,46 +61,28 @@ echo ========================================
 echo.
 
 :: ==========================================
-:: Step 1: Install algorithm dependencies
+:: Step 1: Install backend dependencies
 :: ==========================================
-echo [1/6] Installing algorithm dependencies...
+echo [1/6] Installing backend dependencies...
 echo   This may take 10-30 minutes depending on network speed.
 echo   (Includes PyTorch CUDA ~2.5GB)
 echo.
 
-cd /d "%~dp0backend\algorithm"
+cd /d "%~dp0backend"
 call uv sync
 if %ERRORLEVEL% NEQ 0 (
-    echo [WARNING] algorithm uv sync had issues. Check network / mirror.
+    echo [WARNING] backend uv sync had issues. Check network / mirror.
 )
 cd /d "%~dp0"
 
 echo.
-echo [1/6] Algorithm dependencies done.
+echo [1/6] Backend dependencies done.
 echo.
 
 :: ==========================================
-:: Step 2: Install server dependencies
+:: Step 2: Install frontend dependencies
 :: ==========================================
-echo [2/6] Installing server dependencies...
-echo   This may take 5-10 minutes.
-echo.
-
-cd /d "%~dp0backend\server"
-call uv sync
-if %ERRORLEVEL% NEQ 0 (
-    echo [WARNING] server uv sync had issues. Check network / mirror.
-)
-cd /d "%~dp0"
-
-echo.
-echo [2/6] Server dependencies done.
-echo.
-
-:: ==========================================
-:: Step 3: Install frontend dependencies
-:: ==========================================
-echo [3/6] Installing frontend dependencies...
+echo [2/6] Installing frontend dependencies...
 
 cd /d "%~dp0frontend"
 call npm install --no-fund --no-audit
@@ -112,15 +94,15 @@ if %ERRORLEVEL% NEQ 0 (
 cd /d "%~dp0"
 
 echo.
-echo [3/6] Frontend dependencies done.
+echo [2/6] Frontend dependencies done.
 echo.
 
 :: ==========================================
-:: Step 4: Django migrations
+:: Step 3: Django migrations
 :: ==========================================
-echo [4/6] Running Django migrations...
+echo [3/6] Running Django migrations...
 
-cd /d "%~dp0backend\server"
+cd /d "%~dp0backend"
 call uv run manage.py makemigrations users
 call uv run manage.py makemigrations dataset
 echo   Users and dataset migrations created.
@@ -134,36 +116,36 @@ if %ERRORLEVEL% NEQ 0 (
 cd /d "%~dp0"
 
 echo.
-echo [4/6] Database migrations done.
+echo [3/6] Database migrations done.
 echo.
 
 :: ==========================================
-:: Step 5: Import initial data
+:: Step 4: Import initial data
 :: ==========================================
-echo [5/6] Importing initial data...
+echo [4/6] Importing initial data...
 
-cd /d "%~dp0backend\server"
-if exist "..\data\" (
+cd /d "%~dp0backend"
+if exist "data\" (
     echo   Importing dataset...
     call uv run python manage.py import_dataset --skip-if-exists
 )
 cd /d "%~dp0"
 
 echo.
-echo [5/6] Data import done.
+echo [4/6] Data import done.
 echo.
 
 :: ==========================================
-:: Step 6: Create admin user
+:: Step 5: Create admin user
 :: ==========================================
-echo [6/6] Creating admin account...
+echo [5/6] Creating admin account...
 
-cd /d "%~dp0backend\server"
+cd /d "%~dp0backend"
 call uv run manage.py shell -c "from django.contrib.auth import get_user_model; User = get_user_model(); User.objects.create_superuser('admin', 'admin@admin.com', 'admin') if not User.objects.filter(username='admin').exists() else print('Admin user already exists')"
 cd /d "%~dp0"
 
 echo.
-echo [6/6] Admin account ready.
+echo [5/6] Admin account ready.
 echo.
 
 :: ==========================================

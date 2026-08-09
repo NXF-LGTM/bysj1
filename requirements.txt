@@ -7,7 +7,11 @@ drf-yasg>=1.21.10
 
 # mysqlclient - MySQL only, using SQLite for this project
 # mysqlclient>=2.2.0
+# pyhive, thrift - Hive 大数据模式可选 (bigdata_use=False 时不需要)
+# pyhive>=0.7.0
+# thrift>=0.20.0
 
+pyyaml>=6.0.0
 numpy
 pandas>=2.3.1
 matplotlib

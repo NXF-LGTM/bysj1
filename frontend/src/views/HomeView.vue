@@ -1,72 +1,57 @@
 <template>
-  <div class="app-layout">
-    <!-- 主内容区域 -->
-    <main class="main-content">
-      <!-- 顶部标题栏 -->
-      <header class="content-header" v-if="current">
-        <div class="header-content">
-          <button class="back-btn" @click="current = null">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-          </button>
-          <h1 class="page-title">{{menuItems.find(item => item.title === current)?.description || '主页'}}</h1>
-        </div>
-      </header>
-
-      <!-- 主页内容 -->
-      <div class="content-body" v-if="!current">
-        <div class="welcome-section">
-          <div class="welcome-content">
-            <h1 class="welcome-title">{{ topic }}</h1>
-            <p class="welcome-subtitle">智能数据分析与机器学习平台</p>
-
-            <!-- 功能卡片网格 -->
-            <div class="feature-grid">
-              <div class="feature-card" v-for="item in menuItems.slice(0, 4)" :key="item.title"
-                @click="current = item.title">
-                <div class="card-icon">{{ item.icon }}</div>
-                <h3 class="card-title">{{ item.description }}</h3>
-                <p class="card-description">点击开始使用</p>
-              </div>
-            </div>
-          </div>
-        </div>
+  <div class="home-layout">
+    <!-- 左侧导航栏 -->
+    <nav class="home-sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-icon">🌪️</span>
+        <h3>台风预测系统</h3>
       </div>
 
-      <!-- 动态组件内容 -->
-      <div class="component-wrapper" v-if="currentComponent">
-        <component :is="currentComponent" />
+      <div class="sidebar-user">
+        <div class="user-avatar">{{ userStore.username?.charAt(0)?.toUpperCase() || 'U' }}</div>
+        <span class="user-name">{{ userStore.username || '用户' }}</span>
       </div>
 
-      <!-- 加载状态 -->
-      <div v-if="current && !currentComponent" class="loading-container">
-        <div class="loading-spinner"></div>
-        <p class="loading-text">正在加载组件...</p>
+      <ul class="nav-menu">
+        <li v-for="item in menuItems" :key="item.title"
+            :class="{ active: current === item.title }"
+            @click="current = item.title">
+          <span class="nav-icon">{{ item.icon }}</span>
+          <span>{{ item.description }}</span>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <button class="logout-btn" @click="handleLogout">
+          <span>🚪</span> 退出登录
+        </button>
+      </div>
+    </nav>
+
+    <!-- 右侧主内容 -->
+    <main class="home-main">
+      <div class="main-content">
+        <!-- 动态组件 -->
+        <div class="component-wrapper" v-if="currentComponent">
+          <span class="component-title">{{ getCurrentTitle() }}</span>
+          <component :is="currentComponent" />
+        </div>
+
+        <!-- 加载状态 -->
+        <div v-if="current && !currentComponent" class="loading-container">
+          <div class="loading-spinner"></div>
+          <p>正在加载...</p>
+        </div>
       </div>
     </main>
-
-    <!-- 用户控制区 - 右上角 -->
-    <div class="user-control-area-top-right">
-      <div class="user-avatar" :title="userStore.username || '用户'">
-        {{ userStore.username ? userStore.username.charAt(0).toUpperCase() : "U" }}
-        <div class="user-dropdown">
-          <button class="dropdown-item logout" @click="handleLogout">
-            <span class="dropdown-icon">🚪</span>
-            <span>退出登录</span>
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, shallowRef, onMounted, watch, markRaw, nextTick } from "vue";
+import { ref, computed, shallowRef, onMounted, watch, markRaw } from "vue";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/userStore";
 
-const topic = '基于LSTM的台风路径与强度分析及预测系统设计与实现';
 // 存储已加载的组件 - 使用shallowRef避免组件被深度响应式化
 const loadedComponents = shallowRef({});
 
@@ -145,43 +130,34 @@ const currentComponent = computed(() => {
   return loadedComponents.value[current.value];
 });
 
-// 动态设置current为第一个menuItems的title
-const current = ref("");
-const showNav = ref(false);
 const router = useRouter();
 
+// 默认选中第一个菜单项，不再显示欢迎页
+const current = ref("");
+
 // 监听current变化，动态加载组件
-watch(current, async (newValue, oldValue) => {
-  if (!loadedComponents.value[newValue]) {
+watch(current, async (newValue) => {
+  if (newValue && !loadedComponents.value[newValue]) {
     const component = await loadComponent(newValue);
     if (component) {
-      // 强制触发响应式更新
       loadedComponents.value = { ...loadedComponents.value };
     }
   }
 });
 
-// 组件挂载后初始化
-onMounted(async () => {
-  // 获取所有可用的菜单项
-  const allItems = [...menu, ...functions, ...page];
-  const availableTitles = allItems.map(item => item.title);
-  
-  // 权限已在登录时设置，不再覆盖
-  // 确保 current 有默认值
+// 获取当前页面标题
+const getCurrentTitle = () => {
+  if (!current.value) return '';
+  const item = menuItems.value.find(item => item.title === current.value);
+  return item ? item.description : '';
+};
 
-  // 等待menuItems更新后，设置current为第一个menuItems的title
-  // 使用nextTick确保computed属性已更新
-  await nextTick();
-  
+// 挂载后自动加载第一个菜单项
+onMounted(async () => {
   if (menuItems.value.length > 0) {
-    if (!current.value) {
-      current.value = menuItems.value[0].title;
-    }
-    
-    // 加载对应的组件
-    await loadComponent(current.value);
-    // 强制触发响应式更新
+    const firstKey = menuItems.value[0].title;
+    current.value = firstKey;
+    await loadComponent(firstKey);
     loadedComponents.value = { ...loadedComponents.value };
   }
 });
@@ -193,532 +169,221 @@ const handleLogout = () => {
   router.push('/login');
 };
 
-const goToAdmin = () => {
-  router.push('/admin');
-};
 </script>
 
 <style scoped>
-
-/* 主布局 */
-.app-layout {
+/* ========== 台风主题·风暴蓝灰 ========== */
+.home-layout {
   display: flex;
   height: 100vh;
-  background: linear-gradient(135deg, #e6f3ff 0%, #d4f0f7 25%, #c8e6f0 50%, #b8d9e8 75%, #c8e6f0 100%);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #2d3748;
-  animation: backgroundShift 10s ease-in-out infinite;
+  background: #f2f4f8;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #3b4252;
+  letter-spacing: 0.01em;
 }
 
-@keyframes backgroundShift {
-  0%, 100% { background: linear-gradient(135deg, #e6f3ff 0%, #d4f0f7 25%, #c8e6f0 50%, #b8d9e8 75%, #c8e6f0 100%); }
-  50% { background: linear-gradient(135deg, #c8e6f0 0%, #b8d9e8 25%, #d4f0f7 50%, #e6f3ff 75%, #d4f0f7 100%); }
+/* ========== 左侧导航 ========== */
+.home-sidebar {
+  width: 248px;
+  background: linear-gradient(180deg, #f8f9fc 0%, #f0f2f7 100%);
+  border-right: 1px solid #dde3ec;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
 }
 
-/* 主内容区域 */
-.main-content {
+.sidebar-brand {
+  padding: 28px 22px 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #e8ecf3;
+}
+
+.brand-icon {
+  font-size: 28px;
+  filter: drop-shadow(0 2px 4px rgba(60, 100, 160, 0.12));
+}
+
+.sidebar-brand h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #2e3a4d;
+  letter-spacing: 0.03em;
+}
+
+.sidebar-user {
+  padding: 16px 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #e8ecf3;
+}
+
+.user-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #dce8f6, #c0d6f0);
+  color: #355d8c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(60, 100, 160, 0.1);
+}
+
+.user-name {
+  font-size: 13px;
+  color: #5c6a7d;
+  font-weight: 500;
+}
+
+/* 导航菜单 */
+.nav-menu {
+  flex: 1;
+  list-style: none;
+  padding: 16px 14px;
+  margin: 0;
+}
+
+.nav-menu li {
+  padding: 11px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+  color: #69758a;
+  margin-bottom: 4px;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 450;
+}
+
+.nav-menu li:hover {
+  background: #e8edf5;
+  color: #4a5568;
+}
+
+.nav-menu li.active {
+  background: #e3ebf6;
+  color: #3568a0;
+  font-weight: 550;
+  box-shadow: inset 0 0 0 1px rgba(60, 120, 200, 0.1), 0 1px 4px rgba(60, 100, 160, 0.06);
+}
+
+.nav-icon {
+  font-size: 18px;
+}
+
+/* 底部退出 */
+.sidebar-footer {
+  padding: 16px 18px;
+  border-top: 1px solid #e8ecf3;
+}
+
+.logout-btn {
+  width: 100%;
+  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid #dde3ec;
+  border-radius: 10px;
+  color: #99a3b3;
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+
+.logout-btn:hover {
+  background: #fdf2f2;
+  border-color: #f0c8c8;
+  color: #dc6363;
+}
+
+/* ========== 右侧主内容 ========== */
+.home-main {
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  position: relative;
-  margin-top: 50px; /* 为顶部导航留出空间 */
+  min-width: 0;
+  background: #f2f4f8;
 }
 
-.main-content::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: 
-    radial-gradient(circle at 20% 80%, rgba(72, 187, 120, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(104, 211, 145, 0.08) 0%, transparent 50%);
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* 内容头部 */
-.content-header {
-  padding: 20px 24px;
-  border-bottom: 2px solid rgba(72, 187, 120, 0.2);
-  background: linear-gradient(90deg, rgba(45, 55, 72, 0.9), rgba(74, 85, 104, 0.9));
-  backdrop-filter: blur(10px);
-  position: relative;
-  z-index: 10;
-}
-
-.header-content {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  padding: 20px;
-  background: linear-gradient(90deg, rgba(230, 243, 255, 0.95), rgba(212, 240, 247, 0.9));
-  border-bottom: 1px solid rgba(72, 187, 120, 0.3);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: 0 4px 20px rgba(72, 187, 120, 0.2);
-  min-height: 80px;
-}
-
-
-
-.back-btn {
-  position: absolute;
-  left: 20px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 45px;
-  height: 45px;
-  background: linear-gradient(135deg, #48bb78, #68d391);
-  border: 2px solid rgba(255, 255, 255, 0.8);
-  border-radius: 50%;
-  color: #ffffff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
-  box-shadow: 0 0 15px rgba(72, 187, 120, 0.4);
-  z-index: 3;
-}
-
-.back-btn:hover {
-  transform: scale(1.1) rotate(-10deg);
-  box-shadow: 0 0 25px rgba(72, 187, 120, 0.6);
-}
-
-.page-title {
-  font-size: 28px;
-  font-weight: 800;
-  margin: 0;
-  color: #2d3748;
-  text-shadow: 
-    0 0 15px rgba(72, 187, 120, 0.5),
-    0 0 30px rgba(104, 211, 145, 0.4);
-  background: linear-gradient(45deg, #38a169, #48bb78, #68d391);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  text-align: center;
-  letter-spacing: 2px;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-}
-
-/* 内容主体 */
-.content-body {
+.main-content {
   flex: 1;
   overflow-y: auto;
-  padding: 40px 24px;
-  padding-bottom: 60px; /* 为底部导航栏留出额外空间 */
-  position: relative;
-  z-index: 10;
+  padding: 32px 44px;
 }
 
-.welcome-section {
-  max-width: 800px;
-  margin: 0 auto;
-  text-align: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: calc(100vh - 200px);
-  padding: 60px 20px;
-}
-
-.welcome-content {
-  width: 100%;
-}
-
-.welcome-title {
-  font-size: 3rem;
-  font-weight: 800;
-  margin-bottom: 16px;
-  background: linear-gradient(45deg, #38a169, #48bb78, #68d391, #9ae6b4, #b8d9e8);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  text-shadow: 0 0 30px rgba(72, 187, 120, 0.3);
-  animation: titleGlow 4s ease-in-out infinite;
-}
-
-@keyframes titleGlow {
-  0%, 100% { 
-    filter: drop-shadow(0 0 10px rgba(72, 187, 120, 0.4));
-  }
-  50% { 
-    filter: drop-shadow(0 0 20px rgba(72, 187, 120, 0.6)) drop-shadow(0 0 30px rgba(104, 211, 145, 0.4));
-  }
-}
-
-.welcome-subtitle {
-  font-size: 1.2rem;
-  color: rgba(45, 55, 72, 0.9);
-  margin-bottom: 40px;
-  text-shadow: 0 0 5px rgba(72, 187, 120, 0.3);
-}
-
-/* 功能卡片网格 */
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 30px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.feature-card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(230, 243, 255, 0.8));
-  border: 2px solid;
-  border-image: linear-gradient(45deg, #48bb78, #68d391, #9ae6b4) 1;
-  border-radius: 20px;
-  padding: 32px 24px;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  position: relative;
-  overflow: hidden;
-  backdrop-filter: blur(10px);
-  box-shadow: 
-    0 10px 30px rgba(72, 187, 120, 0.2),
-    0 0 20px rgba(72, 187, 120, 0.2);
-}
-
-.feature-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(72, 187, 120, 0.3), transparent);
-  transition: left 0.8s ease;
-}
-
-.feature-card:hover::before {
-  left: 100%;
-}
-
-.feature-card::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  right: -2px;
-  bottom: -2px;
-  background: linear-gradient(45deg, #48bb78, #68d391, #9ae6b4, #b8d9e8);
-  border-radius: 20px;
-  z-index: -1;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.feature-card:hover::after {
-  opacity: 1;
-}
-
-.feature-card:hover {
-  transform: translateY(-10px) scale(1.02);
-  box-shadow: 
-    0 20px 60px rgba(72, 187, 120, 0.3),
-    0 0 40px rgba(72, 187, 120, 0.4),
-    0 0 80px rgba(104, 211, 145, 0.3);
-}
-
-.card-icon {
-  font-size: 3rem;
-  margin-bottom: 16px;
-  transition: all 0.3s ease;
-  filter: drop-shadow(0 0 10px rgba(72, 187, 120, 0.4));
-}
-
-.feature-card:hover .card-icon {
-  transform: scale(1.2) rotate(10deg);
-  filter: drop-shadow(0 0 20px rgba(72, 187, 120, 0.6));
-}
-
-.card-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin-bottom: 8px;
-  color: #2d3748;
-  text-shadow: 0 0 10px rgba(72, 187, 120, 0.3);
-}
-
-.card-description {
-  font-size: 0.9rem;
-  color: rgba(45, 55, 72, 0.8);
-  margin: 0;
-  text-shadow: 0 0 5px rgba(72, 187, 120, 0.2);
-}
-
-/* 组件包装器 */
+/* ========== 组件区域 ========== */
 .component-wrapper {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 24px;
-  padding-bottom: 40px; /* 额外的底部内边距 */
-  position: relative;
-  z-index: 10;
+  height: 100%;
 }
 
-/* 加载状态 */
+.component-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #7b8aa0;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #e3e8f2;
+}
+
+/* ========== 加载 ========== */
 .loading-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex: 1;
-  gap: 16px;
-  position: relative;
-  z-index: 10;
+  height: 300px;
+  gap: 14px;
+  color: #99a3b3;
+  font-size: 13px;
 }
 
 .loading-spinner {
-  width: 50px;
-  height: 50px;
-  border: 4px solid rgba(255, 255, 255, 0.1);
-  border-top: 4px solid #48bb78;
-  border-right: 4px solid #68d391;
-  border-bottom: 4px solid #9ae6b4;
-  border-left: 4px solid #38a169;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #e3e8f2;
+  border-top: 3px solid #4a8bc2;
   border-radius: 50%;
-  animation: elegantSpin 2s linear infinite;
-  box-shadow: 
-    0 0 20px rgba(72, 187, 120, 0.4),
-    0 0 40px rgba(104, 211, 145, 0.2);
+  animation: spin 0.7s linear infinite;
 }
 
-@keyframes elegantSpin {
-  0% { 
-    transform: rotate(0deg);
-    filter: hue-rotate(0deg);
-  }
-  100% { 
-    transform: rotate(360deg);
-    filter: hue-rotate(45deg);
-  }
-}
+@keyframes spin { to { transform: rotate(360deg); } }
 
-.loading-text {
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 600;
-  margin: 0;
-  text-shadow: 0 0 10px rgba(66, 153, 225, 0.6);
-  animation: textPulse 2s ease-in-out infinite;
-}
-
-@keyframes textPulse {
-  0%, 100% { opacity: 0.8; }
-  50% { opacity: 1; }
-}
-
-
-
-/* 用户控制区 - 右上角 */
-.user-control-area-top-right {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.user-avatar {
-  position: relative;
-  width: 60px;
-  height: 60px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 2px solid rgba(72, 187, 120, 0.4);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 20px;
-  color: #2d3748;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: 
-    0 8px 25px rgba(72, 187, 120, 0.2),
-    0 0 20px rgba(72, 187, 120, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-}
-
-.user-avatar:hover {
-  transform: scale(1.1);
-  border-color: rgba(72, 187, 120, 0.7);
-  background: rgba(230, 243, 255, 0.95);
-  box-shadow: 
-    0 12px 35px rgba(72, 187, 120, 0.3),
-    0 0 30px rgba(72, 187, 120, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.user-dropdown {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  margin-top: 15px;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(72, 187, 120, 0.4);
-  border-radius: 12px;
-  min-width: 180px;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-10px);
-  transition: all 0.3s ease;
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: 
-    0 8px 32px rgba(72, 187, 120, 0.3),
-    0 0 20px rgba(72, 187, 120, 0.2);
-  overflow: hidden;
-  z-index: 1000;
-}
-
-.user-avatar:hover .user-dropdown {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-
-.dropdown-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  background: transparent;
-  border: none;
-  color: #2d3748;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.dropdown-item:hover {
-  background: rgba(72, 187, 120, 0.2);
-}
-
-.dropdown-item.logout:hover {
-  background: rgba(239, 68, 68, 0.2);
-  color: #e53e3e;
-}
-
-.dropdown-icon {
-  font-size: 16px;
-}
-
-/* 响应式设计 */
-@media (max-width: 968px) {
-  .user-control-area-top-right {
-    top: 15px;
-    right: 15px;
-  }
-}
-
+/* ========== 响应式 ========== */
 @media (max-width: 768px) {
-  .main-content {
-    margin-bottom: 0;
-    margin-top: 100px; /* 为顶部导航留出空间 */
-  }
-
-  .user-control-area-top-right {
-    top: 10px;
-    right: 10px;
-  }
-
-  .user-dropdown {
-    min-width: 140px;
-  }
-
-  .dropdown-item {
-    padding: 10px 14px;
-    font-size: 12px;
-    gap: 8px;
-  }
-  
-  .welcome-title {
-    font-size: 2rem;
-  }
-  
-  .feature-grid {
-    grid-template-columns: 1fr;
-    max-width: 400px;
-  }
-  
-  .content-body {
-    padding: 20px 16px;
-    padding-top: 100px; /* 为顶部导航留出空间 */
-  }
-
-  .welcome-section {
-    min-height: calc(100vh - 120px);
-    padding: 40px 16px;
-  }
-  
-  .component-wrapper {
-    padding: 16px;
-    padding-top: 120px; /* 为顶部导航留出空间 */
-  }
+  .home-sidebar { width: 210px; }
+  .main-content { padding: 24px 22px; }
 }
 
-@media (max-width: 480px) {
-  .user-control-area-top-right {
-    top: 8px;
-    right: 8px;
+@media (max-width: 576px) {
+  .home-layout { flex-direction: column; }
+  .home-sidebar {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 14px;
+    border-right: none;
+    border-bottom: 1px solid #dde3ec;
   }
-
-  .user-avatar {
-    width: 45px;
-    height: 45px;
-    font-size: 14px;
-  }
-
-  .user-dropdown {
-    min-width: 120px;
-  }
-
-  .dropdown-item {
-    padding: 8px 12px;
-    font-size: 11px;
-    gap: 6px;
-  }
-  
-  .welcome-title {
-    font-size: 1.5rem;
-  }
-  
-  .page-title {
-    font-size: 20px;
-  }
-
-  .content-body {
-    padding: 16px 12px;
-    padding-top: 100px; /* 为顶部导航留出空间 */
-  }
-
-  .welcome-section {
-    min-height: calc(100vh - 120px);
-    padding: 30px 12px;
-  }
-  
-  .component-wrapper {
-    padding: 12px;
-    padding-top: 120px; /* 为顶部导航留出空间 */
-  }
+  .sidebar-brand { padding: 0; border-bottom: none; }
+  .sidebar-brand h3 { font-size: 13px; }
+  .sidebar-user, .nav-menu, .sidebar-footer { display: none; }
+  .home-main { height: 0; }
 }
-
-
 </style>
