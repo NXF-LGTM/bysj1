@@ -3,7 +3,7 @@
 ============================================================
 
 分析时间: 2026-05-15 15:50:37
-数据文件: C:\Users\Administrator\Desktop\BYSJ\algorithm\dataset\data\processed\data.csv
+数据文件: storage/datasets/data.csv
 数据形状: 28200 行 × 11 列
 台风数量: 1175
 标签列: ['LAT', 'LON', 'WMO_WIND', 'WMO_PRES']

@@ -1,10 +1,12 @@
 <template>
   <div class="iframe-container">
-    <iframe src="http://127.0.0.1:8511/" class="iframe" frameborder="0"></iframe>
+    <iframe :src="predictServiceUrl" class="iframe" frameborder="0"></iframe>
   </div>
 </template>
 
 <script setup>
+// 预测服务地址（可通过环境变量 VITE_PREDICT_SERVICE_URL 覆盖）
+const predictServiceUrl = import.meta.env.VITE_PREDICT_SERVICE_URL || 'http://127.0.0.1:8511/';
 </script>
 
 <style scoped>

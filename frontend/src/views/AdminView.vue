@@ -91,35 +91,29 @@
   import { ref, computed, onMounted, watch, markRaw } from 'vue'
   import { useRouter } from 'vue-router'
   import { useUserStore } from '@/stores/userStore'
-  
-  // 使用Vite的glob导入功能预加载所有Admin组件
-  const adminComponents = import.meta.glob('@/views/Admin*View.vue', { eager: false });
-  
+
+  // 使用相对路径 glob 导入所有 Admin 组件（避免 Windows 绝对路径导致的解析失败）
+  const adminComponents = import.meta.glob('./Admin*View.vue', { eager: false });
+
   // 存储已加载的组件
   const loadedComponents = ref({});
-  
+
   const router = useRouter();
   const userStore = useUserStore();
-  
+
   const currentTab = ref('');
-  
-  const topic = '基于神经网络的台风路径与强度变化的数据分析与可视化系统设计与实现';
-  
+
   const menu = [
-  { title: 'users', description: '用户管理', icon: '👥' },
-  { title: 'dataset', description: '数据集', icon: '🗂️' }
-];
-  
-  const functions = [
+    { title: 'users', description: '用户管理', icon: '👥' },
+    { title: 'dataset', description: '数据集', icon: '🗂️' }
   ];
-  
-  const page = [
-];
-  
+
+  const functions = [];
+  const page = [];
+
   // 合并所有菜单项
   const menuItems = computed(() => {
     const allItems = [...menu, ...functions, ...page];
-    // 根据用户权限过滤菜单项
     return allItems
       .filter(item => userStore.userPermissions.includes(item.title))
       .map(item => ({
@@ -129,110 +123,80 @@
         component: getComponentName(item.title)
       }));
   });
-  
-// 别名保持兼容性
-const adminMenuItems = computed(() => menuItems.value);
 
-// 将下划线命名转换为驼峰命名
-const toCamelCase = (text) => {
-  if (!text) return "";
-  return text.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('');
-};
+  // 别名保持兼容性
+  const adminMenuItems = computed(() => menuItems.value);
 
-// 根据title生成组件路径键
-const generateComponentKey = (title) => {
-  // 处理下划线命名，转换为驼峰命名
-  const camelCaseTitle = toCamelCase(title);
-  const componentName = 'Admin' + camelCaseTitle + 'View';
-  return `/src/views/${componentName}.vue`;
-};
+  // 将下划线命名转换为驼峰命名
+  const toCamelCase = (text) => {
+    if (!text) return "";
+    return text.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('');
+  };
 
-// 动态加载组件
-const loadComponent = async (componentName) => {
-  try {
-    const componentKey = generateComponentKey(componentName);
-    
-    // 处理下划线命名，转换为驼峰命名
-    const camelCaseTitle = toCamelCase(componentName);
+  // 根据菜单项标题获取对应的组件名称
+  const getComponentName = (title) => {
+    const camelCaseTitle = toCamelCase(title);
+    return 'Admin' + camelCaseTitle + 'View';
+  };
 
-    // 尝试多种可能的路径格式
-    const possibleKeys = [
-      componentKey,
-      `@/views/Admin${camelCaseTitle}View.vue`,
-      `/src/views/Admin${camelCaseTitle}View.vue`
-    ];
-
-    for (const key of possibleKeys) {
-      if (adminComponents[key]) {
-        const module = await adminComponents[key]();
-        loadedComponents.value[componentName] = markRaw(module.default);
-        return module.default;
+  // 从 glob 返回的模块映射中按文件名匹配加载器
+  const findComponentLoader = (componentName) => {
+    const filename = componentName + '.vue';
+    for (const [key, loader] of Object.entries(adminComponents)) {
+      if (key.endsWith('/' + filename) || key === './' + filename) {
+        return loader;
       }
     }
-
-    console.error(`未找到组件: ${componentName}`);
     return null;
-  } catch (error) {
-    console.error(`加载组件失败 ${componentName}:`, error);
-    return null;
-  }
-};
+  };
 
-// 根据菜单项标题获取对应的组件名称
-const getComponentName = (title) => {
-  // 处理下划线命名，转换为驼峰命名
-  const camelCaseTitle = toCamelCase(title);
-  // 动态生成组件名：Admin + 驼峰命名 + View
-  return 'Admin' + camelCaseTitle + 'View'
-}
-  
+  // 动态加载组件（参数是 title key，如 'users'，内部转为组件名 'AdminUsersView'）
+  const loadComponent = async (titleKey) => {
+    const componentName = getComponentName(titleKey);
+    try {
+      const loader = findComponentLoader(componentName);
+      if (loader) {
+        const module = await loader();
+        loadedComponents.value[titleKey] = markRaw(module.default);
+        return module.default;
+      }
+      console.error(`未找到组件: ${componentName} (key: ${titleKey})`);
+      return null;
+    } catch (error) {
+      console.error(`加载组件失败 ${componentName}:`, error);
+      return null;
+    }
+  };
+
   // 获取当前选中项对应的组件
   const currentComponent = computed(() => {
     return loadedComponents.value[currentTab.value];
   });
-  
-  // 监听currentTab变化，动态加载组件
+
+  // 监听 currentTab 变化，动态加载组件
   watch(currentTab, async (newValue, oldValue) => {
     if (newValue && !loadedComponents.value[newValue]) {
       const component = await loadComponent(newValue);
       if (component) {
-        // 强制触发响应式更新
         loadedComponents.value = { ...loadedComponents.value };
       }
     }
   });
-  
+
   // 初始化管理页面
   onMounted(async () => {
-    // 确保用户有基本权限访问管理页面
-    if (userStore.userPermissions.length === 0) {
-      // 设置管理员默认权限
-      userStore.setUserPermissions(['users', 'dataset']);
-    } else {
-      // 移除已删除的菜单项权限
-      const validPermissions = userStore.userPermissions.filter(perm => 
-        ['users', 'dataset'].includes(perm)
-      );
-      if (validPermissions.length !== userStore.userPermissions.length) {
-        userStore.setUserPermissions(validPermissions);
-      }
-    }
-  
-    // 设置默认选中为菜单列表的第一个项目
     if (menuItems.value.length > 0) {
-      currentTab.value = menuItems.value[0].key
-      // 加载默认组件
+      currentTab.value = menuItems.value[0].key;
       await loadComponent(currentTab.value);
-      // 强制触发响应式更新
       loadedComponents.value = { ...loadedComponents.value };
     }
   })
-  
+
   const getCurrentTabTitle = () => {
     const item = menuItems.value.find(item => item.key === currentTab.value)
     return item ? item.title : '管理面板'
   }
-  
+
   const handleLogout = () => {
     userStore.logout()
     router.push('/login')

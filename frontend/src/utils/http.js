@@ -1,10 +1,10 @@
 import axios from 'axios';
 import { useUserStore } from '@/stores/userStore';
 
-// Create axios instance
+// Create axios instance（使用相对路径，通过 Vite 代理转发到后端，避免跨域问题）
 const http = axios.create({
-  baseURL:"http://127.0.0.1:12340",
-  timeout: 10000, // 10 seconds timeout
+  baseURL: "",  // 留空，走 Vite proxy（/api → http://127.0.0.1:12340）
+  timeout: 30000,  // 30s，LSTM 模型首次加载需要较长时间
   headers: {
     'Content-Type': 'application/json',
   },
@@ -69,8 +69,9 @@ http.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       const userStore = useUserStore();
       userStore.logout();
-      // 重定向到登录页
-      window.location.href = '/login';
+      // 重定向到登录页（使用 import.meta.env.BASE_URL 兼容子路径部署）
+      const base = import.meta.env.BASE_URL || '/';
+      window.location.href = base + 'login';
     }
     
     // 如果是403错误，提供更详细的调试信息

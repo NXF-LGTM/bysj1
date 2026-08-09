@@ -2,7 +2,7 @@
 台风数据统计分析报告 - val
 ======================================================================
 
-数据文件: c:\Users\Administrator\Desktop\BYSJ\algorithm\dataset\data\processed\val.csv
+数据文件: storage/datasets\val.csv
 数据形状: 3262 行 × 11 列
 台风数量: 149
 

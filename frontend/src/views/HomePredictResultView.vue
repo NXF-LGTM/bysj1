@@ -82,9 +82,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import * as echarts from 'echarts'
-import axios from 'axios'
-
-const API_BASE = 'http://localhost:12340/api'
+import http from '@/utils/http'
 
 const typhoonList = ref([])
 const selectedTyphoon = ref('')
@@ -106,7 +104,7 @@ const pressureChartRef = ref(null)
 const loadTyphoons = async () => {
   try {
     loading.value = true
-    const res = await axios.get(`${API_BASE}/prediction/typhoons/`)
+    const res = await http.get('/api/prediction/typhoons/')
     console.log('台风列表API返回:', res.data)
     if (res.data.code === 200) {
       typhoonList.value = res.data.data || []
@@ -156,7 +154,7 @@ const savePredictionToDB = async (typhoonId, typhoonNameVal, predictions) => {
         pressure: p.pressure
       }))
     }
-    const response = await axios.post(`${API_BASE}/dataset/save_prediction/`, saveData)
+    const response = await http.post('/api/dataset/save_prediction/', saveData)
     if (response.data.code === 200) {
       console.log('✅ 预测结果已保存到数据库')
     } else {
@@ -182,15 +180,15 @@ const doPredict = async () => {
   
   try {
     // 1. 获取历史轨迹（用于地图显示历史路径）
-    const trackRes = await axios.get(`${API_BASE}/prediction/typhoons/${selectedTyphoon.value}/track/`)
+    const trackRes = await http.get(`/api/prediction/typhoons/${selectedTyphoon.value}/track/`)
     if (trackRes.data.code === 200) {
       historyPoints.value = trackRes.data.data.points || []
       console.log(`历史轨迹点数量: ${historyPoints.value.length}`)
     }
     
     // 2. 调用 LSTM 预测 API
-    const url = `${API_BASE}/prediction/lstm-predict/${selectedTyphoon.value}/`
-    const res = await axios.get(url)
+    const url = `/api/prediction/lstm-predict/${selectedTyphoon.value}/`
+    const res = await http.get(url)
     
     if (res.data.code !== 200) {
       alert(res.data.error || 'LSTM预测失败')

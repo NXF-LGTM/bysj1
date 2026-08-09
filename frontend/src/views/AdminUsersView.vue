@@ -1,4 +1,4 @@
-`<template>
+<template>
   <div class="users-view">
     <div class="section-header">
       <h3>用户管理</h3>
@@ -191,7 +191,7 @@ const roles = [
 const newUser = ref({
   username: '',
   email: '',
-  role: 'editor',
+  role: 'user',
   password: ''
 });
 
@@ -199,7 +199,7 @@ const editingUser = ref({
   id: null,
   username: '',
   email: '',
-  role: 'editor'
+  role: 'user'
 });
 
 // 计算属性
@@ -234,7 +234,7 @@ const fetchUsers = async () => {
   try {
     loading.value = true
     const response = await http.get('/api/users/')
-    if (response.data.code === 0) {
+    if (response.data.code === 200) {
       users.value = response.data.data
     } else {
       console.error('获取用户列表失败:', response.data.message)
@@ -251,7 +251,7 @@ const fetchUsers = async () => {
 const createUser = async (userData) => {
   try {
     const response = await http.post('/api/users/', userData)
-    if (response.data.code === 0) {
+    if (response.data.code === 200) {
       return response.data.data
     } else {
       throw new Error(response.data.message)
@@ -345,7 +345,7 @@ const addUser = async () => {
     newUser.value = {
       username: '',
       email: '',
-      role: 'editor',
+      role: 'user',
       password: ''
     }
 
@@ -737,4 +737,4 @@ onMounted(() => {
 .confirm-btn:hover {
   background: #40a9ff;
 }
-</style>`
+</style>

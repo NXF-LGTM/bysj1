@@ -109,7 +109,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
-import axios from 'axios';
+import http from '@/utils/http';
 import * as echarts from 'echarts';
 
 // 数据
@@ -138,7 +138,7 @@ const colors = ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de'];
 // 获取统计数据
 const fetchStatistics = async () => {
   try {
-    const response = await axios.get('/api/prediction/statistics/');
+    const response = await http.get('/api/prediction/statistics/');
     if (response.data.code === 200) {
       statistics.value = response.data.data;
       await nextTick();
@@ -153,7 +153,7 @@ const fetchStatistics = async () => {
 // 获取台风列表
 const fetchTyphoonList = async () => {
   try {
-    const response = await axios.get('/api/prediction/typhoons/');
+    const response = await http.get('/api/prediction/typhoons/');
     if (response.data.code === 200) {
       typhoonList.value = response.data.data;
     }
@@ -233,7 +233,7 @@ const handleCompare = async () => {
   }
   
   try {
-    const response = await axios.post('/api/prediction/typhoons/compare/', {
+    const response = await http.post('/api/prediction/typhoons/compare/', {
       typhoon_ids: selectedTyphoons.value
     });
     
@@ -325,7 +325,7 @@ const renderTrackMap = () => {
       max: Math.ceil(maxLat + 5),
       axisLabel: { formatter: '{value}°N' }
     },
-    series: [...scatterSeries]
+    series: [...series, ...scatterSeries]
   };
   
   trackMapChart.setOption(option);

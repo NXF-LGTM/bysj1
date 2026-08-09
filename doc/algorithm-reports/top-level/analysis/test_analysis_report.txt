@@ -2,7 +2,7 @@
 台风数据统计分析报告 - test
 ======================================================================
 
-数据文件: c:\Users\Administrator\Desktop\BYSJ\algorithm\dataset\data\processed\test.csv
+数据文件: storage/datasets\test.csv
 数据形状: 5190 行 × 11 列
 台风数量: 214
 

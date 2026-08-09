@@ -3,7 +3,7 @@
 ============================================================
 
 生成时间: 2026-05-15 18:17:26
-配置文件: C:\Users\Administrator\Desktop\BYSJ\algorithm\config\algorithm.json
+配置文件: backend/algorithm/config/algorithm.json
 
 ## 配置信息
 - 算法: ['lstm']

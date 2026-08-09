@@ -83,10 +83,10 @@ const page = [
 ];
 
 // 使用Vite的glob导入功能预加载所有Home组件
-const homeComponents = import.meta.glob('@/views/Home*View.vue', { eager: false });
+const homeComponents = import.meta.glob('./Home*View.vue', { eager: false });
 
 // 使用Vite的glob导入功能预加载所有Page组件
-const pageComponents = import.meta.glob('@/views/Page*View.vue', { eager: false });
+const pageComponents = import.meta.glob('./Page*View.vue', { eager: false });
 
 const userStore = useUserStore();
 
@@ -103,47 +103,36 @@ const toCamelCase = (text) => {
   return text.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('');
 };
 
-// 根据title生成组件路径键
-const generateComponentKey = (title) => {
-  // 处理下划线命名，转换为驼峰命名
+// 根据title生成Home组件名（驼峰）
+const getComponentName = (title) => {
   const camelCaseTitle = toCamelCase(title);
-  const componentName = 'Home' + camelCaseTitle + 'View';
-  return `/src/views/${componentName}.vue`;
+  return 'Home' + camelCaseTitle + 'View';
 };
 
-// 动态加载组件 - 简化版本
-const loadComponent = async (componentName) => {
+// 从 glob 返回的模块映射中按文件名匹配加载器
+const findLoader = (componentName) => {
+  const filename = componentName + '.vue';
+  for (const components of [homeComponents, pageComponents]) {
+    for (const [key, loader] of Object.entries(components)) {
+      if (key.endsWith('/' + filename) || key === './' + filename) {
+        return loader;
+      }
+    }
+  }
+  return null;
+};
+
+// 动态加载组件（参数是 title key，如 'analysis'，内部转为组件名 'HomeAnalysisView'）
+const loadComponent = async (titleKey) => {
+  const componentName = getComponentName(titleKey);
   try {
-    const componentKey = generateComponentKey(componentName);
-    const camelCaseTitle = toCamelCase(componentName);
-
-    // 尝试多种可能的路径格式（包括下划线命名和驼峰命名）
-    const possibleKeys = [
-      componentKey,
-      `@/views/Home${camelCaseTitle}View.vue`,
-      `/src/views/Home${camelCaseTitle}View.vue`,
-      // 保留原有的简单首字母大写方式（向后兼容）
-      `@/views/Home${componentName.charAt(0).toUpperCase() + componentName.slice(1)}View.vue`,
-      `/src/views/Home${componentName.charAt(0).toUpperCase() + componentName.slice(1)}View.vue`
-    ];
-
-    for (const key of possibleKeys) {
-      if (homeComponents[key]) {
-        const module = await homeComponents[key]();
-        loadedComponents.value[componentName] = markRaw(module.default);
-        return module.default;
-      }
+    const loader = findLoader(componentName);
+    if (loader) {
+      const module = await loader();
+      loadedComponents.value[titleKey] = markRaw(module.default);
+      return module.default;
     }
-
-    for (const key of possibleKeys) {
-      if (pageComponents[key]) {
-        const module = await pageComponents[key]();
-        loadedComponents.value[componentName] = markRaw(module.default);
-        return module.default;
-      }
-    }
-
-    console.error(`未找到组件: ${componentName}`);
+    console.error(`未找到组件: ${componentName} (key: ${titleKey})`);
     return null;
   } catch (error) {
     console.error(`加载组件失败 ${componentName}:`, error);
@@ -178,12 +167,8 @@ onMounted(async () => {
   const allItems = [...menu, ...functions, ...page];
   const availableTitles = allItems.map(item => item.title);
   
-  // 如果权限为空，或者权限不包含所有可用的项，则更新权限
-  // 这样可以确保functions等新添加的项能够显示
-  if (userStore.userPermissions.length === 0 || 
-      !availableTitles.every(title => userStore.userPermissions.includes(title))) {
-    userStore.setUserPermissions(availableTitles);
-  }
+  // 权限已在登录时设置，不再覆盖
+  // 确保 current 有默认值
 
   // 等待menuItems更新后，设置current为第一个menuItems的title
   // 使用nextTick确保computed属性已更新

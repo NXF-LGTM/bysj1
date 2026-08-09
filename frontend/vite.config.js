@@ -50,6 +50,11 @@ export default defineConfig(({ mode }) => {
             });
           }
         },
+        '/static': {
+          target: "http://127.0.0.1:12340",
+          changeOrigin: true,
+          secure: false,
+        },
       },
       cors: true,
       watch: {

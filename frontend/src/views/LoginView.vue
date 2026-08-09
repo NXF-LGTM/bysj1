@@ -224,7 +224,7 @@ async function handleLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('/background/login.jpg') no-repeat center center;
+  background: url('/login-bg.jpg') no-repeat center center;
   background-size: cover;
   position: relative;
 }

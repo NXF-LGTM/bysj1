@@ -134,7 +134,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import axios from 'axios';
+import http from '@/utils/http';
 
 const loading = ref(true);
 const error = ref(null);
@@ -146,7 +146,7 @@ const fetchEvaluationData = async () => {
     loading.value = true;
     error.value = null;
     
-    const response = await axios.get('/api/prediction/evaluation/');
+    const response = await http.get('/api/prediction/evaluation/');
     
     if (response.data.code === 200) {
       evaluationData.value = response.data.data;
@@ -167,7 +167,7 @@ const fetchEvaluationData = async () => {
 
 // 获取图片URL
 const getImageUrl = (path) => {
-  return `http://localhost:12340${path}`;
+  return path;  // 使用相对路径，由 http.js 的 baseURL 自动拼接
 };
 
 // 根据R²值返回样式类
