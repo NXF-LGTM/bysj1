@@ -1,0 +1,2 @@
+﻿typhoon_id,typhoon_name,timestamp,forecast_hour,pred_LAT,true_LAT,error_LAT,abs_error_LAT,pred_LON,true_LON,error_LON,abs_error_LON,pred_WMO_WIND,true_WMO_WIND,error_WMO_WIND,abs_error_WMO_WIND,pred_WMO_PRES,true_WMO_PRES,error_WMO_PRES,abs_error_WMO_PRES
+2010078N03153,OMAIS,2010-03-25 18:00:00,30,16.084538,16.825,-0.74046326,0.74046326,130.94513,131.9,-0.9548645,0.9548645,38.382675,35.0,3.3826752,3.3826752,997.2445,1000.0,-2.7554932,2.7554932

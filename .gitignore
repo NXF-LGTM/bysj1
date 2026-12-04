@@ -1,0 +1,116 @@
+# ============================================
+# Typhoon Prediction System - Root .gitignore
+# 适用于: Python(Django+uv) + Vue(Vite+Node) 前后端分离项目
+# ============================================
+
+# ---------- Python / Django ----------
+# 虚拟环境
+.venv/
+venv/
+env/
+ENV/
+
+# Python 字节码缓存
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 包分发 / 构建产物
+build/
+dist/
+*.egg-info/
+.eggs/
+*.whl
+
+# Django 数据库 (默认 SQLite，生产请用 PostgreSQL)
+db.sqlite3
+db.sqlite3-journal
+
+# Django / staticfiles 静态收集产物
+staticfiles/
+collected_static/
+
+# Django 媒体上传 (注意: 若数据集在仓库中请取消忽略 data/ 中特定子目录)
+media/
+
+# pytest / coverage 报告
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+
+# ruff / mypy 缓存
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# uv 临时下载 (uv.lock 不忽略 - 需随仓库提交)
+.uv/
+
+# HuggingFace / torch 本地模型缓存
+backend/algorithm/.cache/
+backend/algorithm/checkpoints/
+
+# 训练/预测模型权重 (根据团队规则决定是否提交; 默认不忽略以保留交付物)
+# *.pth
+# *.pt
+# *.bin
+
+# ---------- Node.js / Vue / Vite ----------
+node_modules/
+.pnp/
+.pnp.js
+.yarn/install-state.gz
+
+# Vite / Webpack 构建产物
+dist/
+dist-ssr/
+build/
+*.local
+.output/
+.nuxt/
+
+# Vite 缓存
+.vite/
+.parcel-cache/
+
+# ---------- 环境变量 & 密钥 ----------
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ---------- 日志 ----------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+logs/
+
+# ---------- 编辑器 / IDE ----------
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# ---------- 操作系统 ----------
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+.DS_Store
+Desktop.ini
+$RECYCLE.BIN/
+
+# ---------- 临时文件 ----------
+*.tmp
+*.bak
+*.old
+*.swp

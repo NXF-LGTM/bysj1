@@ -1,0 +1,27 @@
+django>=5.0.0
+djangorestframework>=3.16.0
+django-cors-headers>=4.7.0
+django-environ>=0.12.0
+django-filter>=24.0
+drf-yasg>=1.21.10
+
+# mysqlclient - MySQL only, using SQLite for this project
+# mysqlclient>=2.2.0
+# pyhive, thrift - Hive 大数据模式可选 (bigdata_use=False 时不需要)
+# pyhive>=0.7.0
+# thrift>=0.20.0
+
+pyyaml>=6.0.0
+numpy
+pandas>=2.3.1
+matplotlib
+seaborn
+
+torch>=2.9.1
+scikit-learn>=1.8.0
+joblib>=1.5.3
+
+pillow>=11.3.0
+python-dotenv>=1.1.1
+requests>=2.32.4
+openai>=1.102.0
